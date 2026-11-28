@@ -1,0 +1,784 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#f4f8f6">
+  <meta name="description" content="Личный трекер сроков, целей и прогресса.">
+  <title>Countdown — время работает на тебя</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --bg: #f4f8f6;
+      --surface: #ffffff;
+      --surface-soft: #f7fbf9;
+      --surface-mint: #eaf6f1;
+      --ink: #19372f;
+      --ink-2: #526b63;
+      --muted: #82948d;
+      --line: #e3ece7;
+      --green: #23876d;
+      --green-dark: #176d56;
+      --green-pale: #dff2e9;
+      --amber: #b77932;
+      --amber-pale: #fff3df;
+      --red: #b85b58;
+      --red-pale: #fff0ee;
+      --shadow: 0 18px 50px rgba(32, 75, 58, .08);
+      --shadow-soft: 0 7px 22px rgba(32, 75, 58, .055);
+      --radius-xl: 24px;
+      --radius-lg: 18px;
+      --radius-md: 13px;
+    }
+    * { box-sizing: border-box; }
+    html { min-width: 320px; background: var(--bg); scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background:
+        radial-gradient(ellipse at 10% -10%, rgba(196, 232, 216, .34), transparent 34rem),
+        radial-gradient(ellipse at 100% 10%, rgba(224, 240, 233, .55), transparent 30rem),
+        var(--bg);
+      color: var(--ink);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+    button, input, select, textarea { font: inherit; }
+    button { cursor: pointer; }
+    button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-visible {
+      outline: 3px solid rgba(35, 135, 109, .22);
+      outline-offset: 2px;
+    }
+    .app-shell { width: min(1120px, calc(100% - 44px)); margin: 0 auto; padding: 26px 0 56px; }
+    .topbar { display: flex; align-items: center; justify-content: space-between; gap: 18px; margin-bottom: 36px; }
+    .brand { display: flex; align-items: center; gap: 12px; min-width: 0; }
+    .brand-mark {
+      display: grid; place-items: center; width: 44px; height: 44px; flex: 0 0 44px;
+      border-radius: 15px; color: white; background: linear-gradient(145deg, #42a889, #1d765e);
+      box-shadow: 0 7px 16px rgba(35, 135, 109, .2);
+    }
+    .brand-name { font-size: 19px; line-height: 1.15; font-weight: 760; letter-spacing: -.5px; }
+    .brand-sub { margin-top: 4px; color: var(--muted); font-size: 11px; font-weight: 650; letter-spacing: .11em; text-transform: uppercase; }
+    .top-actions { display: flex; align-items: center; justify-content: flex-end; gap: 9px; flex-wrap: wrap; }
+    .save-state { display: inline-flex; align-items: center; gap: 7px; color: var(--ink-2); font-size: 12px; white-space: nowrap; margin-right: 7px; }
+    .save-dot { width: 7px; height: 7px; border-radius: 50%; background: #35a17e; box-shadow: 0 0 0 4px rgba(53, 161, 126, .11); }
+    .save-state.error .save-dot { background: var(--red); box-shadow: 0 0 0 4px rgba(184, 91, 88, .11); }
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+      min-height: 42px; padding: 0 15px; border: 1px solid var(--line); border-radius: 13px;
+      background: rgba(255,255,255,.82); color: var(--ink-2); font-size: 13px; font-weight: 680;
+      transition: transform .16s ease, box-shadow .16s ease, background .16s ease, border-color .16s ease;
+    }
+    .btn:hover { transform: translateY(-1px); box-shadow: var(--shadow-soft); border-color: #cbded4; }
+    .btn:active { transform: translateY(0); }
+    .btn-primary { color: #fff; border-color: transparent; background: linear-gradient(135deg, #329b7c, #1b765e); box-shadow: 0 8px 18px rgba(35, 135, 109, .16); }
+    .btn-primary:hover { background: linear-gradient(135deg, #2d8e72, #176b54); border-color: transparent; box-shadow: 0 11px 22px rgba(35, 135, 109, .22); }
+    .btn-quiet { background: transparent; border-color: transparent; }
+    .btn-danger { color: var(--red); background: #fff; border-color: #f2dedd; }
+    .btn-small { min-height: 35px; padding: 0 11px; border-radius: 11px; font-size: 12px; }
+    .icon { width: 17px; height: 17px; display: block; flex: 0 0 auto; }
+    .hero { display: flex; align-items: flex-end; justify-content: space-between; gap: 28px; margin-bottom: 27px; }
+    .eyebrow { display: flex; align-items: center; gap: 8px; color: var(--green); font-size: 11px; font-weight: 760; text-transform: uppercase; letter-spacing: .13em; }
+    .eyebrow::before { content: ""; width: 18px; height: 2px; border-radius: 4px; background: #65b99b; }
+    h1 { margin: 12px 0 9px; font-size: clamp(29px, 4vw, 43px); line-height: 1.07; letter-spacing: -1.65px; font-weight: 790; }
+    .hero-copy { max-width: 540px; margin: 0; color: var(--ink-2); font-size: 14px; line-height: 1.65; }
+    .hero-note { display: flex; align-items: center; gap: 10px; padding: 12px 15px; border: 1px solid rgba(209, 229, 218, .8); border-radius: 15px; background: rgba(255,255,255,.62); color: var(--ink-2); font-size: 12px; line-height: 1.45; max-width: 255px; }
+    .hero-note svg { flex: 0 0 auto; color: var(--green); }
+    .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 13px; margin-bottom: 28px; }
+    .stat-card { display: flex; align-items: center; gap: 13px; min-height: 87px; padding: 16px 18px; background: rgba(255,255,255,.86); border: 1px solid rgba(226, 237, 231, .95); border-radius: 17px; box-shadow: 0 4px 14px rgba(34, 75, 59, .025); }
+    .stat-icon { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 13px; color: var(--green); background: var(--surface-mint); }
+    .stat-icon.amber { color: var(--amber); background: var(--amber-pale); }
+    .stat-icon.slate { color: #648078; background: #edf3f0; }
+    .stat-value { font-size: 23px; line-height: 1.1; font-weight: 780; letter-spacing: -.6px; font-variant-numeric: tabular-nums; }
+    .stat-label { margin-top: 5px; color: var(--muted); font-size: 11px; font-weight: 650; }
+    .section-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 14px; margin: 0 0 16px; }
+    .filters { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .filter-btn { border: 0; padding: 9px 13px; border-radius: 10px; background: transparent; color: var(--muted); font-size: 12px; font-weight: 700; }
+    .filter-btn:hover { color: var(--ink); background: rgba(255,255,255,.65); }
+    .filter-btn.active { color: var(--green-dark); background: #e5f3ec; box-shadow: inset 0 0 0 1px #d5eade; }
+    .toolbar-right { display: flex; align-items: center; gap: 9px; }
+    .search-wrap { position: relative; }
+    .search-wrap .icon { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: #91a29b; width: 15px; height: 15px; }
+    .search-input { width: 205px; height: 38px; padding: 0 12px 0 35px; border: 1px solid var(--line); border-radius: 11px; background: rgba(255,255,255,.8); color: var(--ink); font-size: 12px; }
+    .search-input::placeholder { color: #9aa9a2; }
+    .events-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; align-items: start; }
+    .event-card { position: relative; overflow: hidden; min-width: 0; padding: 20px; border: 1px solid #e3ece7; border-radius: var(--radius-xl); background: rgba(255,255,255,.95); box-shadow: var(--shadow-soft); animation: cardIn .25s ease both; }
+    @keyframes cardIn { from { opacity: 0; transform: translateY(7px); } to { opacity: 1; transform: translateY(0); } }
+    .card-accent { position: absolute; inset: 0 0 auto; height: 3px; background: linear-gradient(90deg, #45ad8a, #b6dfcb 72%, transparent); }
+    .card-accent.waiting { background: linear-gradient(90deg, #c99a5c, #f1dfbf 72%, transparent); }
+    .card-accent.done { background: linear-gradient(90deg, #94aaa1, #dce7e1 72%, transparent); }
+    .card-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+    .event-title-wrap { min-width: 0; }
+    .event-title { margin: 0; font-size: 17px; line-height: 1.3; font-weight: 760; letter-spacing: -.35px; overflow-wrap: anywhere; }
+    .event-start { display: flex; align-items: center; gap: 6px; margin-top: 7px; color: var(--muted); font-size: 11px; }
+    .status-pill { display: inline-flex; align-items: center; gap: 6px; flex: 0 0 auto; padding: 6px 9px; border-radius: 100px; color: var(--green-dark); background: #e8f5ee; font-size: 10px; font-weight: 760; white-space: nowrap; }
+    .status-pill::before { content: ""; width: 5px; height: 5px; border-radius: 50%; background: #36a17b; }
+    .status-pill.waiting { color: #94642d; background: #fff4e3; }
+    .status-pill.waiting::before { background: #cb944b; }
+    .status-pill.done { color: #63766e; background: #edf2ef; }
+    .status-pill.done::before { background: #91a39a; }
+    .main-countdown { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; margin: 20px 0 13px; }
+    .countdown-caption { color: var(--muted); font-size: 10px; font-weight: 720; text-transform: uppercase; letter-spacing: .1em; }
+    .countdown-number { margin-top: 3px; font-size: clamp(27px, 3vw, 36px); line-height: 1; font-weight: 790; letter-spacing: -1.3px; font-variant-numeric: tabular-nums; }
+    .countdown-number small { margin-left: 4px; color: var(--ink-2); font-size: 13px; font-weight: 650; letter-spacing: 0; }
+    .countdown-date { max-width: 118px; color: var(--ink-2); text-align: right; font-size: 11px; line-height: 1.5; }
+    .progress-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 8px; }
+    .progress-label { color: var(--ink-2); font-size: 11px; font-weight: 690; }
+    .progress-percent { color: var(--green-dark); font-size: 12px; font-weight: 790; font-variant-numeric: tabular-nums; }
+    .progress-track { height: 10px; overflow: hidden; border-radius: 99px; background: #eaf1ed; }
+    .progress-fill { height: 100%; width: 0; border-radius: inherit; background: linear-gradient(90deg, #45ad8a, #21846a); transition: width .45s cubic-bezier(.2,.8,.2,1); }
+    .progress-fill.done { background: #9bafa5; }
+    .progress-sub { display: flex; justify-content: space-between; gap: 10px; margin-top: 7px; color: #8a9b93; font-size: 10px; }
+    .quote-sticker { position: relative; display: flex; align-items: flex-start; gap: 10px; margin: 16px 0 15px; padding: 12px 13px; border: 1px solid #dcefe5; border-radius: 13px; background: linear-gradient(115deg, #f1faf5, #f8fcf9); color: #38745f; }
+    .quote-sticker svg { flex: 0 0 auto; margin-top: 1px; opacity: .8; }
+    .quote-text { font-size: 11px; line-height: 1.55; font-weight: 650; overflow-wrap: anywhere; }
+    .milestones { margin-top: 17px; padding-top: 15px; border-top: 1px solid #edf2ef; }
+    .milestones-heading { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 11px; color: var(--ink-2); font-size: 11px; font-weight: 760; }
+    .milestones-count { display: inline-flex; align-items: center; justify-content: center; min-width: 21px; height: 20px; padding: 0 6px; border-radius: 7px; background: #eef5f1; color: #6a8579; font-size: 10px; }
+    .milestone-list { display: grid; gap: 12px; }
+    .milestone-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px 12px; align-items: center; }
+    .milestone-main { min-width: 0; }
+    .milestone-name { color: #345248; font-size: 11px; font-weight: 700; overflow-wrap: anywhere; }
+    .milestone-date { margin-top: 3px; color: #91a098; font-size: 10px; }
+    .milestone-right { text-align: right; white-space: nowrap; }
+    .milestone-days { color: #547368; font-size: 10px; font-weight: 750; }
+    .milestone-days.today { color: var(--amber); }
+    .milestone-days.complete { color: #87988f; }
+    .mini-track { grid-column: 1 / -1; height: 4px; overflow: hidden; border-radius: 99px; background: #eff4f1; }
+    .mini-fill { height: 100%; border-radius: inherit; background: #7fc4a7; }
+    .mini-fill.complete { background: #b7c7bf; }
+    .card-footer { display: flex; justify-content: flex-end; gap: 7px; margin-top: 17px; padding-top: 13px; border-top: 1px solid #edf2ef; }
+    .empty-state { grid-column: 1 / -1; display: flex; flex-direction: column; align-items: center; text-align: center; padding: 56px 22px 52px; border: 1px dashed #cbded3; border-radius: var(--radius-xl); background: rgba(255,255,255,.62); }
+    .empty-illustration { display: grid; place-items: center; width: 68px; height: 68px; border: 1px solid #d8ebe1; border-radius: 23px; background: #edf8f2; color: var(--green); }
+    .empty-title { margin: 18px 0 7px; font-size: 18px; font-weight: 760; letter-spacing: -.3px; }
+    .empty-copy { max-width: 360px; margin: 0 0 19px; color: var(--muted); font-size: 12px; line-height: 1.65; }
+    .storage-footnote { display: flex; align-items: center; justify-content: center; gap: 7px; margin-top: 24px; color: #96a59e; font-size: 10px; text-align: center; }
+    .storage-footnote svg { color: #74a88f; }
+    .hidden { display: none !important; }
+    dialog { width: min(590px, calc(100% - 28px)); max-width: 590px; max-height: min(90vh, 820px); padding: 0; overflow: auto; border: 1px solid rgba(216, 231, 222, .95); border-radius: 22px; background: var(--surface); color: var(--ink); box-shadow: 0 28px 90px rgba(17, 47, 35, .22); }
+    dialog::backdrop { background: rgba(21, 43, 35, .38); backdrop-filter: blur(5px); }
+    .dialog-inner { padding: 23px; }
+    .dialog-header { display: flex; justify-content: space-between; align-items: flex-start; gap: 14px; margin-bottom: 19px; }
+    .dialog-title { margin: 0; font-size: 20px; font-weight: 780; letter-spacing: -.6px; }
+    .dialog-description { margin: 6px 0 0; color: var(--muted); font-size: 11px; line-height: 1.55; }
+    .close-btn { display: grid; place-items: center; width: 34px; height: 34px; border: 1px solid var(--line); border-radius: 11px; background: #fff; color: #71847b; }
+    .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 13px; }
+    .field { display: grid; gap: 7px; min-width: 0; }
+    .field.full { grid-column: 1 / -1; }
+    .field label, .field-label { color: #405d52; font-size: 11px; font-weight: 740; }
+    .field input, .field textarea { width: 100%; min-width: 0; padding: 11px 12px; border: 1px solid #dfe9e3; border-radius: 11px; outline: 0; background: #fbfdfc; color: var(--ink); font-size: 13px; transition: border-color .15s, box-shadow .15s; }
+    .field input { height: 43px; }
+    .field textarea { min-height: 76px; resize: vertical; line-height: 1.5; }
+    .field input:focus, .field textarea:focus { border-color: #89c4a8; box-shadow: 0 0 0 3px rgba(66, 168, 137, .1); }
+    .field input::placeholder, .field textarea::placeholder { color: #a4b1aa; }
+    .field-hint { color: #91a098; font-size: 10px; line-height: 1.45; }
+    .milestone-editor-section { margin-top: 20px; padding-top: 17px; border-top: 1px solid #edf2ef; }
+    .milestone-editor-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 12px; }
+    .milestone-editor-head strong { font-size: 12px; }
+    .milestone-edit-list { display: grid; gap: 9px; }
+    .milestone-edit-row { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(130px, .8fr) 34px; gap: 8px; align-items: center; padding: 9px; border: 1px solid #e7efea; border-radius: 12px; background: #fbfdfc; }
+    .milestone-edit-row input { width: 100%; min-width: 0; height: 37px; padding: 0 9px; border: 1px solid #e1ebe5; border-radius: 8px; background: white; color: var(--ink); font-size: 11px; }
+    .remove-milestone { display: grid; place-items: center; width: 32px; height: 32px; border: 1px solid #f0dfde; border-radius: 9px; background: #fff; color: #b47772; }
+    .form-error { min-height: 17px; margin-top: 10px; color: var(--red); font-size: 11px; line-height: 1.45; }
+    .dialog-actions { display: flex; align-items: center; justify-content: flex-end; gap: 8px; margin-top: 14px; }
+    .confirm-copy { color: var(--ink-2); font-size: 12px; line-height: 1.65; }
+    .confirm-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 20px; }
+    .toast { position: fixed; z-index: 20; left: 50%; bottom: max(22px, env(safe-area-inset-bottom)); transform: translate(-50%, 14px); max-width: calc(100% - 30px); padding: 11px 15px; border: 1px solid #d6e9dd; border-radius: 12px; background: #fff; color: #2f6651; box-shadow: var(--shadow); font-size: 12px; font-weight: 680; opacity: 0; pointer-events: none; transition: opacity .2s, transform .2s; }
+    .toast.show { transform: translate(-50%, 0); opacity: 1; }
+    .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0; }
+    @media (max-width: 760px) {
+      .app-shell { width: min(100% - 30px, 620px); padding-top: 17px; }
+      .topbar { align-items: flex-start; margin-bottom: 29px; }
+      .brand-mark { width: 41px; height: 41px; flex-basis: 41px; }
+      .top-actions { gap: 6px; }
+      .save-state { width: 100%; justify-content: flex-end; margin: 0 3px 2px 0; font-size: 10px; }
+      .top-actions .btn { min-height: 37px; padding: 0 10px; font-size: 11px; }
+      .hero { align-items: flex-start; }
+      .hero-note { display: none; }
+      .stats { gap: 8px; }
+      .stat-card { min-height: 76px; padding: 12px 10px; gap: 9px; }
+      .stat-icon { width: 34px; height: 34px; border-radius: 11px; }
+      .stat-value { font-size: 20px; }
+      .stat-label { font-size: 9px; }
+      .events-grid { grid-template-columns: 1fr; }
+      .section-toolbar { align-items: flex-start; flex-direction: column; }
+      .toolbar-right { width: 100%; }
+      .search-wrap { width: 100%; }
+      .search-input { width: 100%; }
+    }
+    @media (max-width: 450px) {
+      .brand-name { font-size: 17px; }
+      .brand-sub { font-size: 9px; }
+      .topbar { gap: 8px; }
+      .top-actions .btn-label { display: none; }
+      .top-actions .btn { width: 38px; padding: 0; }
+      .top-actions .btn-primary { width: auto; padding: 0 11px; }
+      .hero { margin-bottom: 21px; }
+      h1 { font-size: 31px; }
+      .hero-copy { font-size: 12px; }
+      .stats { grid-template-columns: repeat(3, minmax(0,1fr)); }
+      .stat-card { flex-direction: column; align-items: flex-start; min-height: 91px; }
+      .stat-icon { width: 30px; height: 30px; }
+      .stat-icon .icon { width: 15px; height: 15px; }
+      .stat-value { font-size: 19px; }
+      .stat-label { line-height: 1.25; }
+      .filter-btn { padding: 8px 10px; font-size: 11px; }
+      .event-card { padding: 17px; border-radius: 20px; }
+      .dialog-inner { padding: 18px; }
+      .form-grid { grid-template-columns: 1fr; }
+      .field.full { grid-column: auto; }
+      .milestone-edit-row { grid-template-columns: minmax(0, 1fr) 35px; }
+      .milestone-edit-row .milestone-date-input { grid-column: 1; grid-row: 2; }
+      .milestone-edit-row .remove-milestone { grid-column: 2; grid-row: 1 / 3; }
+    }
+    @media (prefers-reduced-motion: reduce) { *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; transition-duration: .01ms !important; } }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand" aria-label="Countdown">
+        <div class="brand-mark" aria-hidden="true">
+          <svg width="25" height="25" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="13" r="8" stroke="currentColor" stroke-width="1.7"/><path d="M12 8.5V13l3 1.8M9 2.8h6M12 2.8v2" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/><path d="M18.5 6.5 20 5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+        </div>
+        <div><div class="brand-name">Countdown</div><div class="brand-sub">личный трекер времени</div></div>
+      </div>
+      <div class="top-actions">
+        <div class="save-state" id="saveState"><span class="save-dot"></span><span id="saveStateText">Сохранено локально</span></div>
+        <button class="btn" id="exportBtn" type="button" title="Скачать резервную копию">
+          <svg class="icon" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 3v11m0 0 4-4m-4 4-4-4M5 16v3a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-3" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="btn-label">Экспорт</span>
+        </button>
+        <button class="btn" id="importBtn" type="button" title="Восстановить из резервной копии">
+          <svg class="icon" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 15V4m0 0L8 8m4-4 4 4M5 15v4a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="btn-label">Импорт</span>
+        </button>
+        <input id="importFile" type="file" accept=".json,application/json" class="sr-only">
+        <button class="btn btn-primary" id="addEventBtn" type="button">
+          <svg class="icon" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>Новое событие
+        </button>
+      </div>
+    </header>
+
+    <main>
+      <section class="hero">
+        <div>
+          <div class="eyebrow">Планируй. Двигайся. Достигай.</div>
+          <h1>Время работает<br>на тебя.</h1>
+          <p class="hero-copy">Собирай важные даты в одном месте, следи за прогрессом и отмечай каждый шаг на пути к своей цели.</p>
+        </div>
+        <div class="hero-note">
+          <svg width="21" height="21" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 3 19 6v5c0 4.7-2.9 8-7 10-4.1-2-7-5.3-7-10V6l7-3Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="m9 12 2 2 4-4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          <span>Твои события сохраняются автоматически — без регистрации и аккаунта.</span>
+        </div>
+      </section>
+
+      <section class="stats" aria-label="Общая статистика">
+        <div class="stat-card"><div class="stat-icon"><svg class="icon" viewBox="0 0 24 24" fill="none"><rect x="3.5" y="4.5" width="17" height="16" rx="3" stroke="currentColor" stroke-width="1.7"/><path d="M8 2.8v3.5M16 2.8v3.5M3.5 9.5h17" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg></div><div><div class="stat-value" id="activeCount">0</div><div class="stat-label">Активных событий</div></div></div>
+        <div class="stat-card"><div class="stat-icon amber"><svg class="icon" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="8.5" stroke="currentColor" stroke-width="1.7"/><path d="M12 7v5l3 2" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></div><div><div class="stat-value" id="milestoneCount">0</div><div class="stat-label">Контрольных дат</div></div></div>
+        <div class="stat-card"><div class="stat-icon slate"><svg class="icon" viewBox="0 0 24 24" fill="none"><path d="m5 12.5 4.5 4.5L19 7.5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="1.5"/></svg></div><div><div class="stat-value" id="completedCount">0</div><div class="stat-label">Завершённых событий</div></div></div>
+      </section>
+
+      <section aria-label="Мои события">
+        <div class="section-toolbar">
+          <div class="filters" role="group" aria-label="Фильтр событий">
+            <button class="filter-btn active" type="button" data-filter="all" aria-pressed="true">Все события</button>
+            <button class="filter-btn" type="button" data-filter="active" aria-pressed="false">В процессе</button>
+            <button class="filter-btn" type="button" data-filter="done" aria-pressed="false">Завершённые</button>
+          </div>
+          <div class="toolbar-right">
+            <label class="search-wrap">
+              <svg class="icon" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8" stroke="currentColor" stroke-width="1.7"/><path d="m16 16 4.5 4.5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+              <span class="sr-only">Поиск событий</span>
+              <input class="search-input" id="searchInput" type="search" placeholder="Найти событие…" autocomplete="off">
+            </label>
+          </div>
+        </div>
+        <div class="events-grid" id="eventsGrid" aria-live="polite"></div>
+      </section>
+    </main>
+
+    <div class="storage-footnote">
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="2" stroke="currentColor" stroke-width="1.7"/><path d="M8 10V7a4 4 0 0 1 8 0v3" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+      Данные хранятся только в этом браузере и на этом устройстве. Делай резервные копии через экспорт.
+    </div>
+  </div>
+
+  <dialog id="eventDialog" aria-labelledby="eventDialogTitle">
+    <form id="eventForm" novalidate>
+      <div class="dialog-inner">
+        <div class="dialog-header">
+          <div><h2 class="dialog-title" id="eventDialogTitle">Новое событие</h2><p class="dialog-description">Задай период и добавь одну или несколько контрольных дат.</p></div>
+          <button class="close-btn" type="button" id="closeEventDialog" aria-label="Закрыть">
+            <svg class="icon" viewBox="0 0 24 24" fill="none"><path d="m6 6 12 12M18 6 6 18" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+          </button>
+        </div>
+        <div class="form-grid">
+          <div class="field full"><label for="eventTitle">Название события</label><input id="eventTitle" name="title" type="text" maxlength="70" placeholder="Например, Подготовка к экзамену" required></div>
+          <div class="field"><label for="startDate">Начальная дата</label><input id="startDate" name="startDate" type="date" required></div>
+          <div class="field"><label for="quoteText">Мотивационная наклейка</label><input id="quoteText" name="quote" type="text" maxlength="150" placeholder="Каждый день приближает к цели"></div>
+          <div class="field full"><span class="field-hint">Прогресс каждой даты считается от начальной даты до соответствующей контрольной даты. Прошедшие дни увеличивают заполнение шкалы.</span></div>
+        </div>
+        <div class="milestone-editor-section">
+          <div class="milestone-editor-head"><strong>Контрольные даты</strong><button class="btn btn-small" id="addMilestoneBtn" type="button"><svg class="icon" viewBox="0 0 24 24" fill="none"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>Добавить дату</button></div>
+          <div class="milestone-edit-list" id="milestoneEditList"></div>
+          <div class="field-hint" style="margin-top:9px">Например: «Первый этап», «Промежуточный результат», «Финал».</div>
+        </div>
+        <div class="form-error" id="formError" role="alert"></div>
+        <div class="dialog-actions">
+          <button class="btn" type="button" id="cancelEventBtn">Отмена</button>
+          <button class="btn btn-primary" type="submit" id="saveEventBtn">Сохранить событие</button>
+        </div>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="confirmDialog" aria-labelledby="confirmTitle">
+    <div class="dialog-inner">
+      <div class="dialog-header"><div><h2 class="dialog-title" id="confirmTitle">Подтверждение</h2><p class="dialog-description" id="confirmDescription"></p></div><button class="close-btn" id="closeConfirmDialog" type="button" aria-label="Закрыть"><svg class="icon" viewBox="0 0 24 24" fill="none"><path d="m6 6 12 12M18 6 6 18" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button></div>
+      <p class="confirm-copy" id="confirmCopy"></p>
+      <div class="confirm-actions"><button class="btn" id="cancelConfirmBtn" type="button">Отмена</button><button class="btn btn-danger" id="acceptConfirmBtn" type="button">Подтвердить</button></div>
+    </div>
+  </dialog>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <noscript><div style="padding:24px;text-align:center">Для работы Countdown необходимо включить JavaScript.</div></noscript>
+
+  <script>
+  (() => {
+    'use strict';
+
+    const STORAGE_KEY = 'countdown.events.v1';
+    const DATA_VERSION = 1;
+    const $ = (selector, root = document) => root.querySelector(selector);
+    const $$ = (selector, root = document) => Array.from(root.querySelectorAll(selector));
+    const state = { events: [], filter: 'all', search: '', editingId: null, confirmAction: null, toastTimer: null, saveError: false };
+
+    const els = {
+      grid: $('#eventsGrid'), activeCount: $('#activeCount'), milestoneCount: $('#milestoneCount'), completedCount: $('#completedCount'),
+      saveState: $('#saveState'), saveStateText: $('#saveStateText'), eventDialog: $('#eventDialog'), eventForm: $('#eventForm'),
+      eventTitle: $('#eventTitle'), startDate: $('#startDate'), quoteText: $('#quoteText'), milestoneList: $('#milestoneEditList'),
+      formError: $('#formError'), confirmDialog: $('#confirmDialog'), toast: $('#toast'), importFile: $('#importFile')
+    };
+
+    function localISODate(date = new Date()) {
+      const year = date.getFullYear();
+      const month = String(date.getMonth() + 1).padStart(2, '0');
+      const day = String(date.getDate()).padStart(2, '0');
+      return `${year}-${month}-${day}`;
+    }
+
+    function dayNumber(iso) {
+      if (typeof iso !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(iso)) return NaN;
+      const [year, month, day] = iso.split('-').map(Number);
+      const stamp = Date.UTC(year, month - 1, day);
+      const date = new Date(stamp);
+      if (date.getUTCFullYear() !== year || date.getUTCMonth() !== month - 1 || date.getUTCDate() !== day) return NaN;
+      return Math.floor(stamp / 86400000);
+    }
+
+    function isoFromDayNumber(number) {
+      const date = new Date(number * 86400000);
+      return `${date.getUTCFullYear()}-${String(date.getUTCMonth() + 1).padStart(2, '0')}-${String(date.getUTCDate()).padStart(2, '0')}`;
+    }
+
+    function formatDate(iso, options = { day: 'numeric', month: 'long', year: 'numeric' }) {
+      const [year, month, day] = iso.split('-').map(Number);
+      return new Intl.DateTimeFormat('ru-RU', options).format(new Date(year, month - 1, day, 12));
+    }
+
+    function pluralDays(value) {
+      const abs = Math.abs(value);
+      const lastTwo = abs % 100;
+      const last = abs % 10;
+      if (lastTwo >= 11 && lastTwo <= 14) return 'дней';
+      if (last === 1) return 'день';
+      if (last >= 2 && last <= 4) return 'дня';
+      return 'дней';
+    }
+
+    function calculateProgress(startDate, targetDate, todayDate = localISODate()) {
+      const start = dayNumber(startDate);
+      const target = dayNumber(targetDate);
+      const today = dayNumber(todayDate);
+      if (![start, target, today].every(Number.isFinite) || target < start) return null;
+      const totalDays = target - start + 1;
+      const daysElapsed = today - start;
+      const daysLeft = target - today;
+      let percent;
+      if (today > target) percent = 100;
+      else percent = Math.max(0, Math.min(100, Math.round((Math.max(0, daysElapsed) / totalDays) * 1000) / 10));
+      return { totalDays, daysElapsed: Math.max(0, Math.min(totalDays, daysElapsed)), daysLeft, percent, complete: today > target, today: today === target, waiting: today < start };
+    }
+
+    function makeId() {
+      if (window.crypto && typeof window.crypto.randomUUID === 'function') return window.crypto.randomUUID();
+      return `id-${Date.now()}-${Math.random().toString(16).slice(2)}`;
+    }
+
+    function cleanEvent(raw) {
+      if (!raw || typeof raw !== 'object') return null;
+      const title = String(raw.title || '').trim().slice(0, 70);
+      const startDate = String(raw.startDate || '');
+      if (!title || !Number.isFinite(dayNumber(startDate))) return null;
+      if (!Array.isArray(raw.milestones) || raw.milestones.length === 0) return null;
+      const milestones = raw.milestones.map((m, index) => {
+        if (!m || typeof m !== 'object') return null;
+        const date = String(m.date || '');
+        if (!Number.isFinite(dayNumber(date)) || dayNumber(date) < dayNumber(startDate)) return null;
+        return { id: String(m.id || makeId()), title: String(m.title || `Этап ${index + 1}`).trim().slice(0, 55) || `Этап ${index + 1}`, date };
+      }).filter(Boolean);
+      if (!milestones.length) return null;
+      return {
+        id: String(raw.id || makeId()), title, startDate,
+        quote: String(raw.quote || '').trim().slice(0, 150), milestones,
+        createdAt: Number.isFinite(raw.createdAt) ? raw.createdAt : Date.now(),
+        updatedAt: Number.isFinite(raw.updatedAt) ? raw.updatedAt : Date.now()
+      };
+    }
+
+    function loadEvents() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return [];
+        const parsed = JSON.parse(raw);
+        const items = Array.isArray(parsed) ? parsed : (parsed && Array.isArray(parsed.events) ? parsed.events : []);
+        return items.map(cleanEvent).filter(Boolean);
+      } catch (error) {
+        console.error('Не удалось прочитать локальные данные:', error);
+        showSaveError('Не удалось прочитать сохранённые данные. Экспортируй резервную копию, если она есть.');
+        return [];
+      }
+    }
+
+    function updateSaveState(error = false) {
+      state.saveError = error;
+      els.saveState.classList.toggle('error', error);
+      els.saveStateText.textContent = error ? 'Ошибка сохранения' : 'Сохранено локально';
+    }
+
+    function showSaveError(message) {
+      updateSaveState(true);
+      toast(message, true);
+    }
+
+    function saveEvents() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify({ version: DATA_VERSION, events: state.events }));
+        updateSaveState(false);
+        return true;
+      } catch (error) {
+        console.error('Не удалось сохранить данные:', error);
+        showSaveError('Браузер не смог сохранить данные. Проверь свободное место и настройки приватности.');
+        return false;
+      }
+    }
+
+    function toast(message, error = false) {
+      clearTimeout(state.toastTimer);
+      els.toast.textContent = message;
+      els.toast.style.borderColor = error ? '#f0d7d5' : '#d6e9dd';
+      els.toast.style.color = error ? '#a84e4b' : '#2f6651';
+      els.toast.classList.add('show');
+      state.toastTimer = setTimeout(() => els.toast.classList.remove('show'), 2600);
+    }
+
+    function escapeHTML(value) {
+      return String(value).replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[char]));
+    }
+
+    function eventStatus(event, today = localISODate()) {
+      const todayNum = dayNumber(today);
+      const startNum = dayNumber(event.startDate);
+      const remaining = event.milestones.filter(m => dayNumber(m.date) >= todayNum).sort((a, b) => dayNumber(a.date) - dayNumber(b.date));
+      const completed = event.milestones.every(m => dayNumber(m.date) < todayNum);
+      return { completed, waiting: todayNum < startNum, upcoming: remaining, primary: remaining[0] || [...event.milestones].sort((a, b) => dayNumber(b.date) - dayNumber(a.date))[0] };
+    }
+
+    function renderMilestone(milestone, event) {
+      const p = calculateProgress(event.startDate, milestone.date);
+      if (!p) return '';
+      let daysLabel = p.complete ? 'Завершено' : p.today ? 'Сегодня' : p.waiting ? `Старт через ${Math.max(0, dayNumber(event.startDate) - dayNumber(localISODate()))} дн.` : `Через ${p.daysLeft} ${pluralDays(p.daysLeft)}`;
+      const dateLabel = formatDate(milestone.date, { day: 'numeric', month: 'short', year: 'numeric' });
+      return `<div class="milestone-row">
+        <div class="milestone-main"><div class="milestone-name">${escapeHTML(milestone.title)}</div><div class="milestone-date">${escapeHTML(dateLabel)}</div></div>
+        <div class="milestone-right"><div class="milestone-days ${p.complete ? 'complete' : p.today ? 'today' : ''}">${escapeHTML(daysLabel)}</div></div>
+        <div class="mini-track" aria-label="Прогресс ${p.percent}%"><div class="mini-fill ${p.complete ? 'complete' : ''}" style="width:${p.percent}%"></div></div>
+      </div>`;
+    }
+
+    function renderCard(event) {
+      const status = eventStatus(event);
+      const primary = status.primary;
+      const p = calculateProgress(event.startDate, primary.date);
+      const cardStatus = status.completed ? 'done' : status.waiting ? 'waiting' : 'active';
+      const pillText = status.completed ? 'Завершено' : status.waiting ? 'Ожидает старта' : 'В процессе';
+      const remainingText = p.complete ? 'Событие завершено' : p.today ? 'Наступила контрольная дата' : 'До ближайшей даты осталось';
+      const daysText = p.complete ? 'Завершено' : p.today ? 'Сегодня' : String(p.daysLeft);
+      const unit = p.complete || p.today ? '' : pluralDays(p.daysLeft);
+      const countdownDate = `${escapeHTML(primary.title)}<br>${escapeHTML(formatDate(primary.date, { day: 'numeric', month: 'long', year: 'numeric' }))}`;
+      const sortedMilestones = [...event.milestones].sort((a, b) => dayNumber(a.date) - dayNumber(b.date));
+      const milestonesHTML = sortedMilestones.map(m => renderMilestone(m, event)).join('');
+      return `<article class="event-card" data-event-id="${escapeHTML(event.id)}">
+        <div class="card-accent ${cardStatus}"></div>
+        <div class="card-top">
+          <div class="event-title-wrap"><h2 class="event-title">${escapeHTML(event.title)}</h2><div class="event-start"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="16" rx="3" stroke="currentColor" stroke-width="1.7"/><path d="M8 2.8v3.5M16 2.8v3.5M3.5 9.5h17" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>Начало: ${escapeHTML(formatDate(event.startDate, { day: 'numeric', month: 'short', year: 'numeric' }))}</div></div>
+          <span class="status-pill ${cardStatus}">${pillText}</span>
+        </div>
+        <div class="main-countdown"><div><div class="countdown-caption">${remainingText}</div><div class="countdown-number">${daysText}${unit ? `<small>${unit}</small>` : ''}</div></div><div class="countdown-date">${countdownDate}</div></div>
+        <div class="progress-head"><span class="progress-label">Прогресс периода</span><span class="progress-percent">${p.percent.toFixed(1).replace('.', ',')}%</span></div>
+        <div class="progress-track" role="progressbar" aria-label="Прогресс до ${escapeHTML(primary.title)}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${p.percent}"><div class="progress-fill ${p.complete ? 'done' : ''}" style="width:${p.percent}%"></div></div>
+        <div class="progress-sub"><span>${p.daysElapsed} из ${p.totalDays} ${pluralDays(p.totalDays)} прошло</span><span>${p.complete ? '100% пройдено' : p.today ? 'Контрольная дата сегодня' : `Осталось ${p.daysLeft} ${pluralDays(p.daysLeft)}`}</span></div>
+        ${event.quote ? `<div class="quote-sticker"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M8.5 11H5.8a1.8 1.8 0 0 1-1.8-1.8V6.8A1.8 1.8 0 0 1 5.8 5h4.4v5.3A8.7 8.7 0 0 1 5 18M18.5 11h-2.7a1.8 1.8 0 0 1-1.8-1.8V6.8A1.8 1.8 0 0 1 15.8 5h4.4v5.3A8.7 8.7 0 0 1 15 18" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><div class="quote-text">${escapeHTML(event.quote)}</div></div>` : ''}
+        <div class="milestones"><div class="milestones-heading"><span>Контрольные даты</span><span class="milestones-count">${event.milestones.length}</span></div><div class="milestone-list">${milestonesHTML}</div></div>
+        <div class="card-footer"><button class="btn btn-small" type="button" data-action="edit" data-id="${escapeHTML(event.id)}"><svg class="icon" viewBox="0 0 24 24" fill="none"><path d="m14 5 5 5M4 20l4.3-.9L19 8.4a2.1 2.1 0 0 0-3-3L5.3 16.1 4 20Z" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>Изменить</button><button class="btn btn-small btn-danger" type="button" data-action="delete" data-id="${escapeHTML(event.id)}"><svg class="icon" viewBox="0 0 24 24" fill="none"><path d="M4 7h16M9 7V4h6v3m3 0-.8 13H6.8L6 7m4 4v5m4-5v5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>Удалить</button></div>
+      </article>`;
+    }
+
+    function renderEmpty(message = '') {
+      const noEvents = state.events.length === 0;
+      const title = noEvents ? 'Пока нет ни одного события' : 'Ничего не найдено';
+      const copy = noEvents ? 'Создай первое событие, добавь контрольные даты и наблюдай, как постепенно приближаешься к цели.' : (message || 'Попробуй изменить запрос или переключить фильтр.');
+      return `<div class="empty-state"><div class="empty-illustration"><svg width="31" height="31" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="13" r="8" stroke="currentColor" stroke-width="1.5"/><path d="M12 8.5V13l3 1.8M9 2.8h6M12 2.8v2" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></div><h2 class="empty-title">${title}</h2><p class="empty-copy">${copy}</p>${noEvents ? '<button class="btn btn-primary" type="button" data-action="empty-add"><svg class="icon" viewBox="0 0 24 24" fill="none"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>Создать первое событие</button>' : ''}</div>`;
+    }
+
+    function render() {
+      const today = localISODate();
+      const info = state.events.map(event => ({ event, status: eventStatus(event, today) }));
+      const active = info.filter(item => !item.status.completed).length;
+      const completed = info.length - active;
+      els.activeCount.textContent = String(active);
+      els.milestoneCount.textContent = String(state.events.reduce((sum, event) => sum + event.milestones.length, 0));
+      els.completedCount.textContent = String(completed);
+
+      let visible = info;
+      if (state.filter === 'active') visible = visible.filter(item => !item.status.completed);
+      if (state.filter === 'done') visible = visible.filter(item => item.status.completed);
+      const query = state.search.trim().toLocaleLowerCase('ru');
+      if (query) visible = visible.filter(({ event }) => [event.title, event.quote, ...event.milestones.map(m => m.title)].join(' ').toLocaleLowerCase('ru').includes(query));
+      visible.sort((a, b) => {
+        if (a.status.completed !== b.status.completed) return a.status.completed ? 1 : -1;
+        const aDate = a.status.primary ? dayNumber(a.status.primary.date) : Number.MAX_SAFE_INTEGER;
+        const bDate = b.status.primary ? dayNumber(b.status.primary.date) : Number.MAX_SAFE_INTEGER;
+        return aDate - bDate || b.event.updatedAt - a.event.updatedAt;
+      });
+      els.grid.innerHTML = visible.length ? visible.map(item => renderCard(item.event)).join('') : renderEmpty(query || state.filter !== 'all' ? 'Здесь пока пусто — измени фильтр или поисковый запрос.' : '');
+      $$('.filter-btn').forEach(button => {
+        const activeFilter = button.dataset.filter === state.filter;
+        button.classList.toggle('active', activeFilter);
+        button.setAttribute('aria-pressed', String(activeFilter));
+      });
+    }
+
+    function createMilestoneRow(title = '', date = '') {
+      const row = document.createElement('div');
+      row.className = 'milestone-edit-row';
+      row.innerHTML = `<input class="milestone-title-input" type="text" maxlength="55" placeholder="Название этапа" aria-label="Название контрольной даты" value="${escapeHTML(title)}"><input class="milestone-date-input" type="date" aria-label="Дата контрольной точки" value="${escapeHTML(date)}"><button class="remove-milestone" type="button" aria-label="Удалить контрольную дату"><svg class="icon" viewBox="0 0 24 24" fill="none"><path d="M5 12h14" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button>`;
+      $('.remove-milestone', row).addEventListener('click', () => {
+        if ($$('.milestone-edit-row', els.milestoneList).length <= 1) {
+          toast('У события должна остаться хотя бы одна контрольная дата.', true);
+          return;
+        }
+        row.remove();
+      });
+      els.milestoneList.appendChild(row);
+      return row;
+    }
+
+    function openCreateDialog() {
+      state.editingId = null;
+      els.eventForm.reset();
+      els.eventTitle.value = '';
+      els.startDate.value = localISODate();
+      els.quoteText.value = '';
+      els.milestoneList.innerHTML = '';
+      createMilestoneRow('Финальная дата', isoFromDayNumber(dayNumber(localISODate()) + 10));
+      $('#eventDialogTitle').textContent = 'Новое событие';
+      $('#saveEventBtn').textContent = 'Сохранить событие';
+      els.formError.textContent = '';
+      els.eventDialog.showModal();
+      setTimeout(() => els.eventTitle.focus(), 0);
+    }
+
+    function openEditDialog(id) {
+      const event = state.events.find(item => item.id === id);
+      if (!event) return;
+      state.editingId = id;
+      els.eventTitle.value = event.title;
+      els.startDate.value = event.startDate;
+      els.quoteText.value = event.quote;
+      els.milestoneList.innerHTML = '';
+      [...event.milestones].sort((a, b) => dayNumber(a.date) - dayNumber(b.date)).forEach(m => createMilestoneRow(m.title, m.date));
+      $('#eventDialogTitle').textContent = 'Изменить событие';
+      $('#saveEventBtn').textContent = 'Сохранить изменения';
+      els.formError.textContent = '';
+      els.eventDialog.showModal();
+      setTimeout(() => els.eventTitle.focus(), 0);
+    }
+
+    function closeEventDialog() { if (els.eventDialog.open) els.eventDialog.close(); }
+
+    function submitEvent(event) {
+      event.preventDefault();
+      const title = els.eventTitle.value.trim();
+      const startDate = els.startDate.value;
+      const quote = els.quoteText.value.trim();
+      const rows = $$('.milestone-edit-row', els.milestoneList);
+      const milestones = rows.map((row, index) => ({
+        id: makeId(),
+        title: $('.milestone-title-input', row).value.trim() || `Этап ${index + 1}`,
+        date: $('.milestone-date-input', row).value
+      }));
+      if (!title) { els.formError.textContent = 'Укажи название события.'; els.eventTitle.focus(); return; }
+      if (!Number.isFinite(dayNumber(startDate))) { els.formError.textContent = 'Укажи корректную начальную дату.'; return; }
+      if (!milestones.length || milestones.some(m => !Number.isFinite(dayNumber(m.date)))) { els.formError.textContent = 'У каждой контрольной даты должна быть указана дата.'; return; }
+      const invalid = milestones.find(m => dayNumber(m.date) < dayNumber(startDate));
+      if (invalid) { els.formError.textContent = `Дата «${invalid.title}» не может быть раньше начальной даты.`; return; }
+      const now = Date.now();
+      if (state.editingId) {
+        const index = state.events.findIndex(item => item.id === state.editingId);
+        if (index >= 0) {
+          const old = state.events[index];
+          state.events[index] = { ...old, title, startDate, quote, milestones, updatedAt: now };
+        }
+        toast('Изменения события сохранены.');
+      } else {
+        state.events.push({ id: makeId(), title, startDate, quote, milestones, createdAt: now, updatedAt: now });
+        toast('Событие создано.');
+      }
+      saveEvents();
+      closeEventDialog();
+      state.filter = 'all';
+      render();
+    }
+
+    function openConfirm({ title, description, copy, acceptText = 'Подтвердить', danger = true, action }) {
+      $('#confirmTitle').textContent = title;
+      $('#confirmDescription').textContent = description || '';
+      $('#confirmCopy').textContent = copy || '';
+      $('#acceptConfirmBtn').textContent = acceptText;
+      $('#acceptConfirmBtn').classList.toggle('btn-danger', danger);
+      state.confirmAction = action;
+      els.confirmDialog.showModal();
+    }
+
+    function closeConfirm() {
+      state.confirmAction = null;
+      if (els.confirmDialog.open) els.confirmDialog.close();
+    }
+
+    function deleteEvent(id) {
+      const event = state.events.find(item => item.id === id);
+      if (!event) return;
+      openConfirm({
+        title: 'Удалить событие?', description: event.title,
+        copy: 'Событие и все его контрольные даты будут удалены из этого браузера. Это действие нельзя отменить.',
+        acceptText: 'Удалить', danger: true,
+        action: () => {
+          state.events = state.events.filter(item => item.id !== id);
+          saveEvents(); render(); toast('Событие удалено.');
+        }
+      });
+    }
+
+    function exportData() {
+      const payload = { app: 'Countdown', version: DATA_VERSION, exportedAt: new Date().toISOString(), events: state.events };
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `countdown-backup-${localISODate()}.json`;
+      document.body.appendChild(link); link.click(); link.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      toast('Резервная копия подготовлена.');
+    }
+
+    function validateImport(parsed) {
+      if (!parsed || typeof parsed !== 'object' || !Array.isArray(parsed.events)) return null;
+      if (parsed.app && parsed.app !== 'Countdown') return null;
+      const events = parsed.events.map(cleanEvent);
+      if (events.some(event => !event)) return null;
+      const ids = new Set();
+      for (const event of events) {
+        if (ids.has(event.id)) return null;
+        ids.add(event.id);
+      }
+      return events;
+    }
+
+    function importData(file) {
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const parsed = JSON.parse(String(reader.result));
+          const imported = validateImport(parsed);
+          if (!imported) { toast('Файл не похож на корректную резервную копию Countdown.', true); return; }
+          openConfirm({
+            title: 'Восстановить резервную копию?', description: `В файле найдено событий: ${imported.length}`,
+            copy: 'Текущий список событий будет полностью заменён данными из файла. Перед импортом рекомендуется скачать текущую резервную копию.',
+            acceptText: 'Заменить данные', danger: true,
+            action: () => {
+              state.events = imported;
+              saveEvents(); state.filter = 'all'; state.search = ''; $('#searchInput').value = ''; render();
+              toast(`Импортировано событий: ${imported.length}.`);
+            }
+          });
+        } catch (error) {
+          console.error(error); toast('Не удалось прочитать JSON-файл.', true);
+        }
+      };
+      reader.onerror = () => toast('Не удалось открыть выбранный файл.', true);
+      reader.readAsText(file);
+      els.importFile.value = '';
+    }
+
+    // Event delegation for cards and empty-state action.
+    els.grid.addEventListener('click', event => {
+      const button = event.target.closest('[data-action]');
+      if (!button) return;
+      const { action, id } = button.dataset;
+      if (action === 'empty-add') openCreateDialog();
+      if (action === 'edit') openEditDialog(id);
+      if (action === 'delete') deleteEvent(id);
+    });
+
+    $('#addEventBtn').addEventListener('click', openCreateDialog);
+    $('#addMilestoneBtn').addEventListener('click', () => createMilestoneRow('', ''));
+    $('#closeEventDialog').addEventListener('click', closeEventDialog);
+    $('#cancelEventBtn').addEventListener('click', closeEventDialog);
+    els.eventForm.addEventListener('submit', submitEvent);
+    $('#closeConfirmDialog').addEventListener('click', closeConfirm);
+    $('#cancelConfirmBtn').addEventListener('click', closeConfirm);
+    $('#acceptConfirmBtn').addEventListener('click', () => {
+      const action = state.confirmAction;
+      closeConfirm();
+      if (typeof action === 'function') action();
+    });
+    $('#exportBtn').addEventListener('click', exportData);
+    $('#importBtn').addEventListener('click', () => els.importFile.click());
+    els.importFile.addEventListener('change', event => importData(event.target.files && event.target.files[0]));
+    $('#searchInput').addEventListener('input', event => { state.search = event.target.value; render(); });
+    $$('.filter-btn').forEach(button => button.addEventListener('click', () => { state.filter = button.dataset.filter; render(); }));
+
+    // Clicking the dimmed backdrop closes a dialog; clicking inside does not.
+    [els.eventDialog, els.confirmDialog].forEach(dialog => dialog.addEventListener('click', event => {
+      const rect = dialog.getBoundingClientRect();
+      const inside = event.clientX >= rect.left && event.clientX <= rect.right && event.clientY >= rect.top && event.clientY <= rect.bottom;
+      if (!inside) dialog.close();
+    }));
+    document.addEventListener('keydown', event => {
+      if (event.key === 'Escape' && els.confirmDialog.open) state.confirmAction = null;
+    });
+    window.addEventListener('storage', event => {
+      if (event.key === STORAGE_KEY) { state.events = loadEvents(); render(); toast('Данные обновлены из другой вкладки.'); }
+    });
+
+    state.events = loadEvents();
+    render();
+
+    // Small read-only test surface used only by the automated pre-release checks.
+    if (new URLSearchParams(location.search).has('test')) {
+      window.__COUNTDOWN_TEST__ = { calculateProgress, dayNumber, pluralDays, localISODate, storageKey: STORAGE_KEY };
+    }
+  })();
+  </script>
+</body>
+</html>
