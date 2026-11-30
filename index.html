@@ -4,9 +4,16 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#f4f8f6">
-  <meta name="application-name" content="Countdown 1.5.2">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Countdown">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="mobile-web-app-capable" content="yes">
+  <link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-icon.png">
+  <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <meta name="application-name" content="Countdown 1.5.2.1">
   <meta name="description" content="Личный трекер сроков, целей и прогресса.">
-  <title>Countdown 1.5.2 — время работает на тебя</title>
+  <title>Countdown 1.5.2.1 — время работает на тебя</title>
   <style>
     :root {
       color-scheme: light;
@@ -974,6 +981,16 @@
       window.__COUNTDOWN_TEST__ = { calculateProgress, parseDateTime, normalizeDateTime, cleanEvent, formatPercent, localISODate, storageKey: STORAGE_KEY, themeKey: THEME_KEY };
     }
   })();
+  </script>
+
+  <script>
+    // PWA: регистрация Service Worker для установки и офлайн-запуска на iPhone.
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./service-worker.js', { scope: './' })
+          .catch(error => console.warn('Не удалось зарегистрировать Service Worker:', error));
+      });
+    }
   </script>
 </body>
 </html>
