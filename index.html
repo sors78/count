@@ -132,6 +132,9 @@
     .countdown-number { margin-top: 3px; font-size: clamp(27px, 3vw, 36px); line-height: 1; font-weight: 790; letter-spacing: -1.3px; font-variant-numeric: tabular-nums; }
     .countdown-number small { margin-left: 4px; color: var(--ink-2); font-size: 13px; font-weight: 650; letter-spacing: 0; }
     .countdown-date { max-width: 118px; color: var(--ink-2); text-align: right; font-size: 11px; line-height: 1.5; }
+    .elapsed-panel { margin: 0 0 15px; padding: 12px 14px; border: 1px solid #dcefe5; border-radius: 14px; background: linear-gradient(115deg, #f1faf5, #f8fcf9); }
+    .elapsed-label { color: #638477; font-size: 10px; font-weight: 750; letter-spacing: .09em; text-transform: uppercase; }
+    .elapsed-value { margin-top: 5px; color: #176d56; font-size: clamp(18px, 3vw, 23px); line-height: 1.2; font-weight: 790; letter-spacing: -.45px; font-variant-numeric: tabular-nums; }
     .progress-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 8px; }
     .progress-label { color: var(--ink-2); font-size: 11px; font-weight: 690; }
     .progress-percent { color: var(--green-dark); font-size: 12px; font-weight: 790; font-variant-numeric: tabular-nums; }
@@ -517,6 +520,28 @@
       return new Intl.DateTimeFormat('ru-RU', { ...defaults, ...options }).format(new Date(stamp));
     }
 
+    function formatElapsed(startDate, now = Date.now()) {
+      const start = parseDateTime(startDate);
+      if (!Number.isFinite(start)) return '—';
+      const future = start > now;
+      let totalSeconds = Math.floor(Math.abs(now - start) / 1000);
+      const days = Math.floor(totalSeconds / 86400);
+      totalSeconds %= 86400;
+      const hours = Math.floor(totalSeconds / 3600);
+      const minutes = Math.floor((totalSeconds % 3600) / 60);
+      const seconds = totalSeconds % 60;
+      const clock = [hours, minutes, seconds].map(value => String(value).padStart(2, '0')).join(':');
+      const duration = days ? `${days} дн. ${clock}` : clock;
+      return future ? `Старт через ${duration}` : duration;
+    }
+
+    function updateElapsedCounters() {
+      const now = Date.now();
+      $('[data-elapsed-start]').forEach(node => {
+        node.textContent = formatElapsed(node.dataset.elapsedStart, now);
+      });
+    }
+
     function formatPercent(value) {
       const clamped = Math.max(0, Math.min(100, value));
       const rounded = Math.round((clamped + Number.EPSILON) * 100) / 100;
@@ -668,6 +693,7 @@
           <span class="status-pill ${cardStatus}">${pillText}</span>
         </div>
         <div class="main-countdown"><div><div class="countdown-caption">${remainingText}</div><div class="countdown-number">${daysText}${unit ? `<small>${unit}</small>` : ''}</div></div><div class="countdown-date">${countdownDate}</div></div>
+        <div class="elapsed-panel"><div class="elapsed-label">С момента начала</div><div class="elapsed-value" data-elapsed-start="${escapeHTML(event.startDate)}">${formatElapsed(event.startDate)}</div></div>
         <div class="progress-head"><span class="progress-label">Уже пройдено</span><span class="progress-percent">${formatPercent(p.percent)}</span></div>
         <div class="progress-track" role="progressbar" aria-label="Прогресс до ${escapeHTML(primary.title)}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${p.percent.toFixed(2)}"><div class="progress-fill ${p.complete ? 'done' : ''}" style="width:${p.percent}%"></div></div>
         <div class="progress-sub"><span>${escapeHTML(formatDateTime(event.startDate))}</span><span>${p.complete ? '100% пройдено' : p.waiting ? `Старт через ${daysValue} ${pluralDays(daysValue)}` : `Осталось ${p.daysLeft} ${pluralDays(p.daysLeft)}`}</span></div>
@@ -685,6 +711,7 @@
         <div class="detail-toolbar"><button class="btn" type="button" data-action="back">← Все события</button><div class="detail-actions"><button class="btn" type="button" data-action="edit" data-id="${escapeHTML(event.id)}">Изменить</button><button class="btn btn-danger" type="button" data-action="delete" data-id="${escapeHTML(event.id)}">Удалить</button></div></div>
         <article class="detail-card"><div class="card-accent ${cardStatus}"></div><div class="detail-eyebrow">Карточка события</div><div class="detail-heading"><div><h1>${escapeHTML(event.title)}</h1><p>Начало: ${escapeHTML(formatDateTime(event.startDate))}</p></div><span class="status-pill ${cardStatus}">${status.completed ? 'Завершено' : status.waiting ? 'Ожидает старта' : 'В процессе'}</span></div>
         <div class="detail-summary"><div><span class="countdown-caption">${p.waiting ? 'До начала события' : 'До ближайшей контрольной даты'}</span><div class="countdown-number">${p.complete ? 'Завершено' : (p.waiting ? daysUntil(event.startDate) : p.daysLeft) === 0 ? 'Сейчас' : `${p.waiting ? daysUntil(event.startDate) : p.daysLeft}<small>${pluralDays(p.waiting ? daysUntil(event.startDate) : p.daysLeft)}</small>`}</div><div class="detail-target">${escapeHTML(status.primary.title)} · ${escapeHTML(formatDateTime(status.primary.date))}</div></div><div class="detail-overall"><strong>${formatPercent(p.percent)}</strong><span>периода пройдено</span></div></div>
+        <div class="elapsed-panel"><div class="elapsed-label">С момента начала</div><div class="elapsed-value" data-elapsed-start="${escapeHTML(event.startDate)}">${formatElapsed(event.startDate)}</div></div>
         <div class="progress-track detail-track" role="progressbar" aria-label="Общий прогресс" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${p.percent.toFixed(2)}"><div class="progress-fill ${p.complete ? 'done' : ''}" style="width:${p.percent}%"></div></div>
         ${event.quote ? `<div class="quote-sticker"><div class="quote-text">${escapeHTML(event.quote)}</div></div>` : ''}
         <div class="detail-milestones"><div class="milestones-heading"><span>Прогресс по контрольным датам</span><span class="milestones-count">${event.milestones.length}</span></div><div class="detail-milestone-list">${[...event.milestones].sort((a,b) => parseDateTime(a.date)-parseDateTime(b.date)).map(m => { const mp = calculateProgress(event.startDate, m.date); return `<section class="detail-milestone"><div class="detail-milestone-head"><div><h3>${escapeHTML(m.title)}</h3><p>${escapeHTML(formatDateTime(m.date))}</p></div><strong>${formatPercent(mp.percent)}</strong></div><div class="progress-track"><div class="progress-fill ${mp.complete ? 'done' : ''}" style="width:${mp.percent}%"></div></div><div class="progress-sub"><span>${mp.complete ? 'Контрольная точка пройдена' : mp.waiting ? 'Ожидает начала' : `Осталось ${mp.daysLeft} ${pluralDays(mp.daysLeft)}`}</span><span>${formatPercent(mp.percent)}</span></div></section>`; }).join('')}</div></div>
@@ -975,6 +1002,7 @@
     render();
     // Recalculate dates and percentages once per minute to keep the display reasonably fresh without constant redraws.
     state.tickTimer = window.setInterval(() => render(), 60 * 1000);
+    state.elapsedTimer = window.setInterval(updateElapsedCounters, 1000);
 
     // Read-only test surface for automated pre-release checks.
     if (new URLSearchParams(location.search).has('test')) {
