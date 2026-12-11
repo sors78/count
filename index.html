@@ -537,7 +537,7 @@
 
     function updateElapsedCounters() {
       const now = Date.now();
-      $('[data-elapsed-start]').forEach(node => {
+      $$('[data-elapsed-start]').forEach(node => {
         node.textContent = formatElapsed(node.dataset.elapsedStart, now);
       });
     }
